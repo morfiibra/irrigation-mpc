@@ -253,15 +253,27 @@
       font-size: 13px;
       z-index: 99;
     }
-  </style>
+  
+@media(max-width:1160px){.title-block{display:none}#top-bar{justify-content:center}#left-panel,#right-panel{box-sizing:border-box;width:225px;padding:9px;top:60px}.ctrl-btn,.cam-select,.kpi-val{font-size:12px}}
+@media(max-width:760px){
+#top-bar{padding:5px;height:40px;box-sizing:border-box}
+#pill-weather{display:none}.status-pills{gap:4px}.pill{font-size:10px;padding:4px}
+#left-panel,#right-panel{top:auto;bottom:4px;left:4px;right:4px;width:auto;max-height:45vh;overflow:auto}
+#right-panel{display:none}
+body.stats #left-panel{display:none}body.stats #right-panel{display:flex}
+#toggle-view{display:block;position:absolute;bottom:calc(45vh + 10px);right:8px;z-index:100;background:#12374d;color:white;border:1px solid white;padding:8px;border-radius:6px}
+}
+@media(min-width:761px){#toggle-view{display:none}}
+</style>
 </head>
 <body>
   <canvas id="cinema-canvas"></canvas>
 
-  <div id="top-bar" class="hud-panel">
+  <button id="toggle-view" onclick="this.textContent=document.body.classList.toggle('stats')?'Commandes · Controls':'Mesures · Data'">Mesures · Data</button>
+<div id="top-bar"  class="hud-panel">
     <div class="title-block">
       <h1>Simulation 3D Cinéma — Système Intelligent d'Irrigation Multi-Zones</h1>
-      <p>Mécatronique &amp; IA (EST Safi) · Trajectoires appariées réelles (7 jours = 168 h)</p>
+      <p>Mécatronique &amp; IA (EST Safi) · Trajectoires simulées (7 jours = 168 h)</p>
     </div>
     <div class="status-pills">
       <span id="pill-time" class="pill pill-time">Jour 1 · 00:00 (t = 0 h)</span>

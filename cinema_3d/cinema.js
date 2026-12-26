@@ -779,7 +779,7 @@
 
   function animate(nowMs) {
     requestAnimationFrame(animate);
-    const dt = Math.min(0.05, (nowMs - lastClockMs) / 1000.0);
+    const dt = Math.max(0, Math.min(0.05, (nowMs - lastClockMs) / 1000.0));
     lastClockMs = nowMs;
 
     if (state.playing) {
@@ -946,7 +946,7 @@
     // 4) Directeur de Caméra (5 modes)
     if (state.cameraMode === "cinema") {
       state.cinemaOrbitAngle += dt * 0.14;
-      const focusIdx = action > 0 ? action - 1 : Math.floor((state.simTimeFloat / 12.0) % 4);
+      const focusIdx = action > 0 ? action - 1 : Math.floor(idx0 / 12) % plotObjects.length;
       const focusPlot = plotObjects[focusIdx];
       camTargetDesired.set(focusPlot.group.position.x * 0.35, 1.1, focusPlot.group.position.z * 0.35);
       camPosDesired.set(

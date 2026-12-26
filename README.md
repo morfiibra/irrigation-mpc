@@ -1,5 +1,9 @@
 # Irrigation prédictive · Predictive irrigation
 
+**BELLABSILI Adnane · MAHRACH Abdelghfour · MORFI Brahim · TOE Seydou**
+
+[Rapport / Report (PDF)](publication/Rapport_Irrigation.pdf) · [Résultats / Results](publication/) · [Simulation 3D en ligne / Live demo](https://morfiibra.github.io/irrigation-mpc/)
+
 [Français](#fr) · [English](#en) | [Vidéo · Video](results/simulation_3d_cinema.mp4) · [Notes techniques · FR](NOTES_TECHNIQUES.md)
 
 <a id="fr"></a>

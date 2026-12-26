@@ -1,0 +1,295 @@
+global:
+  random_seed: 42
+  dt_hours: 1.0
+  n_zones: 4
+  pump_max_flow_lh: 2000.0
+  daily_water_budget_m3: 18.0
+  mm_per_l_m2: 1.0
+  l_per_m3: 1000.0
+  mass_balance_tol: 1.0e-9
+
+zones:
+  - id: 1
+    name: "Sableux_Maraichage"
+    zr_mm: 300.0
+    theta_pfp: 0.08
+    theta_stress: 0.14
+    theta_cc: 0.22
+    kc: 1.05
+    area_m2: 100.0
+    flow_lh: 1200.0
+    eta: 0.85
+    drainage_rate: 1.0
+  - id: 2
+    name: "Limoneux_Verger"
+    zr_mm: 600.0
+    theta_pfp: 0.12
+    theta_stress: 0.19
+    theta_cc: 0.30
+    kc: 0.95
+    area_m2: 150.0
+    flow_lh: 1800.0
+    eta: 0.88
+    drainage_rate: 1.0
+  - id: 3
+    name: "Argileux_Cereales"
+    zr_mm: 450.0
+    theta_pfp: 0.18
+    theta_stress: 0.26
+    theta_cc: 0.38
+    kc: 1.10
+    area_m2: 120.0
+    flow_lh: 1500.0
+    eta: 0.82
+    drainage_rate: 1.0
+  - id: 4
+    name: "SabloLimoneux_Serre"
+    zr_mm: 350.0
+    theta_pfp: 0.10
+    theta_stress: 0.16
+    theta_cc: 0.26
+    kc: 0.85
+    area_m2: 80.0
+    flow_lh: 1000.0
+    eta: 0.90
+    drainage_rate: 1.0
+
+sensor_noise:
+  temp_sigma_c: 0.30
+  rh_sigma_pct: 1.5
+  theta_sigma: 0.004
+  temp_min_c: -5.0
+  temp_max_c: 55.0
+  rh_min_pct: 5.0
+  rh_max_pct: 100.0
+  theta_min: 0.01
+  theta_max: 0.65
+
+weather:
+  # Climat semi-aride côtier (type Safi) : cycles diurnes, vagues chaudes/fraîches et pluies intermittentes
+  base_temp_mean_c: 22.0
+  temp_mean_std_c: 2.5
+  spell_ar_coef: 0.96
+  spell_noise_std_c: 0.85
+  diurnal_temp_amp_base_c: 6.5
+  diurnal_temp_amp_std_c: 1.5
+  temp_peak_hour: 15.0
+  temp_hourly_noise_c: 0.35
+  rain_prob_base: 0.035
+  rain_persistence_prob: 0.45
+  rain_gamma_shape: 1.3
+  rain_gamma_scale_mm: 2.4
+  rain_max_mm_h: 18.0
+  rain_temp_drop_c: 2.2
+  rh_base_pct: 62.0
+  rh_temp_slope_pct_per_c: -2.1
+  rh_rain_boost_pct: 22.0
+  rh_ar_coef: 0.70
+  rh_noise_std_pct: 3.5
+  solar_sunrise_hour: 6.0
+  solar_sunset_hour: 19.0
+  solar_peak_wm2: 850.0
+  solar_cloud_rain_factor: 0.35
+  solar_cloud_rh_slope: 0.004
+  # Proxy simplifié d'ET0 piloté par le rayonnement et le déficit de pression de vapeur (PAS Penman-Monteith)
+  et0_rad_coeff: 0.00055
+  et0_vpd_coeff: 0.085
+  et0_temp_ref_c: 5.0
+  et0_temp_scale_c: 25.0
+  et0_max_mm_h: 1.2
+
+features:
+  rolling_window_hours: 3
+  magnus_a: 0.6108
+  magnus_b: 17.27
+  magnus_c: 237.3
+  lag_steps: 2
+
+dataset:
+  n_episodes: 30
+  episode_hours: 720
+  train_episodes: [0, 20]
+  val_episodes: [21, 24]
+  test_episodes: [25, 29]
+  initial_saturation_min: 0.25
+  initial_saturation_max: 0.95
+  seed_offset: 1000
+  domain_randomization:
+    enabled: true
+    kc_rel_range: 0.20
+    zr_rel_range: 0.20
+  exploratory_policy_mix:
+    random_pulse_prob: 0.30
+    threshold_prob: 0.35
+    under_irrigated_prob: 0.15
+    over_irrigated_prob: 0.20
+  random_pulse_active_prob: 0.35
+  threshold_trigger_offset: 0.0
+  under_irrigated_scale: 0.35
+  over_irrigated_trigger_margin: 0.04
+
+models:
+  horizons: [1, 2, 3, 4, 5, 6]
+  decision_tree:
+    max_depth: 8
+    min_samples_leaf: 10
+  random_forest:
+    n_estimators: 100
+    max_depth: 10
+    min_samples_leaf: 5
+    n_jobs: -1
+  xgboost:
+    n_estimators: 400
+    max_depth: 6
+    learning_rate: 0.05
+    subsample: 0.85
+    colsample_bytree: 0.85
+    min_child_weight: 5
+    reg_lambda: 1.0
+    early_stopping_rounds: 25
+    eval_metric: "rmse"
+    n_jobs: -1
+    tree_method: "hist"
+
+controllers:
+  hysteresis:
+    open_fraction: 0.15
+    close_fraction: 0.65
+  mpc:
+    horizon_hours: 6
+    n_blocks: 3
+    block_hours: 2
+    n_actions: 5
+    initial_weights:
+      w_water: 1.0
+      w_stress: 8.0
+      w_excess: 4.0
+      w_switch: 0.35
+    # Grille d'ajustement identique pour B et C, exécutée uniquement sur les épisodes de validation
+    tuning_budget_eval_hours: 720
+    tuning_candidates:
+      - {w_water: 1.0, w_stress: 8.0, w_excess: 4.0, w_switch: 0.35}
+      - {w_water: 0.8, w_stress: 10.0, w_excess: 4.0, w_switch: 0.35}
+      - {w_water: 1.2, w_stress: 8.0, w_excess: 5.0, w_switch: 0.35}
+      - {w_water: 1.0, w_stress: 12.0, w_excess: 3.0, w_switch: 0.25}
+      - {w_water: 1.5, w_stress: 6.0, w_excess: 4.0, w_switch: 0.50}
+      - {w_water: 0.6, w_stress: 12.0, w_excess: 5.0, w_switch: 0.35}
+    tuning_metric_weights:
+      water_m3: 0.05
+      stress_deficit: 1.0
+      excess_hours: 0.02
+      switch_count: 0.002
+    forecaster:
+      history_hours: 48
+      diurnal_blend: 0.65
+      persistence_decay: 0.92
+    # Formule empirique d'ET0 (mm/h) estimée uniquement à partir de T et RH prévus
+    nominal_et0:
+      c_vpd: 0.13
+      c_temp: 0.012
+      temp_base_c: 8.0
+      day_sin_amp: 0.45
+      day_peak_hour: 14.0
+      min_mm_h: 0.0
+      max_mm_h: 1.0
+    enable_oracle: false
+    adaptive:
+      ewma_alpha: 0.25
+
+safi_real_weather:
+  latitude: 32.2994
+  longitude: -9.2372
+  n_days: 30
+  timeout_sec: 10.0
+  cache_filename: "safi_real_weather.csv"
+  seed_offset: 12000
+  initial_saturation_min: 0.45
+  initial_saturation_max: 0.75
+
+benchmark:
+  n_episodes: 10
+  episode_hours: 720
+  seed_offset: 5000
+  initial_saturation_min: 0.40
+  initial_saturation_max: 0.80
+
+sensitivity:
+  n_episodes: 5
+  episode_hours: 720
+  seed_offset: 9000
+  initial_saturation_min: 0.40
+  initial_saturation_max: 0.80
+  scenarios:
+    - name: "Nominal"
+      drainage_rate: 1.0
+      kc_multiplier: 1.0
+      zr_multiplier: 1.0
+      noise_multiplier: 1.0
+    - name: "Drainage_Lent"
+      drainage_rate: 0.35
+      kc_multiplier: 1.0
+      zr_multiplier: 1.0
+      noise_multiplier: 1.0
+    - name: "Sol_Perturbe"
+      drainage_rate: 1.0
+      kc_multiplier: 1.15
+      zr_multiplier: 0.85
+      noise_multiplier: 1.0
+    - name: "Bruit_Eleve"
+      drainage_rate: 1.0
+      kc_multiplier: 1.0
+      zr_multiplier: 1.0
+      noise_multiplier: 2.0
+
+paths:
+  data_dir: "data"
+  models_dir: "models"
+  results_dir: "results"
+  figures_dir: "results/figures"
+
+hardware_hil:
+  serial_port: "COM3"
+  baud_rate: 115200
+  serial_timeout_sec: 2.0
+  pins:
+    dht_pin: 4
+    soil_adc_pin: 34
+    soil_power_pin: 25
+    relay_pin: 26
+    relay_active_low: true
+  calibration:
+    adc_dry: 3200
+    adc_wet: 1300
+    adc_min: 0
+    adc_max: 4095
+  timing_and_safety:
+    demo_step_seconds: 15.0
+    default_pump_pulse_sec: 4.0
+    max_pump_pulse_sec: 5.0
+    hard_watchdog_sec: 8.0
+    adc_samples: 10
+    telemetry_period_ms: 2000
+  mock:
+    base_temp_c: 24.5
+    base_rh_pct: 55.0
+    temp_noise_std: 0.25
+    rh_noise_std: 1.0
+    adc_noise_std: 12.0
+    initial_theta_z1: 0.135
+    drying_per_step_theta: 0.004
+    pump_theta_gain_per_sec: 0.012
+  log_filename: "hil_live_log.csv"
+
+cinema_3d:
+  episode_hours: 168
+  seed_offset: 15000
+  initial_saturation_min: 0.35
+  initial_saturation_max: 0.65
+  tank_capacity_m3: 30.0
+  json_filename: "cinema_trajectory.json"
+  js_bundle_filename: "trajectory_bundle.js"
+  video_filename: "simulation_3d_cinema.mp4"
+  video_duration_sec: 30
+  video_fps: 18
+  video_width: 1280
+  video_height: 720
